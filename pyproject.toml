@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-knowledge-parser"
+version = "0.1.0"
+description = "文档解析服务：将 PDF / Word / Excel / Markdown / 纯文本转换为统一结构化 JSON"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "ai-knowledge-parser" }]
+keywords = ["document", "parser", "fastapi", "pdf", "docling"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.12",
+  "Framework :: FastAPI",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "fastapi>=0.110,<1.0",
+  "uvicorn[standard]>=0.29,<1.0",
+  "pydantic>=2.6,<3.0",
+  "pydantic-settings>=2.2,<3.0",
+  "python-multipart>=0.0.9",
+  "pypdf>=4.0,<6.0",
+  "python-docx>=1.1.0",
+  "openpyxl>=3.1.2",
+  "markdown-it-py>=3.0,<5.0",
+  # 测试依赖按要求固定在主依赖中，便于本地/CI 直接运行。
+  "pytest>=8.0,<9.0",
+  "httpx>=0.27,<1.0",
+]
+
+[project.optional-dependencies]
+# PDF 表格抽取为可选能力；未安装时 PDF 解析会跳过表格并写入 warning。
+pdf = ["pdfplumber>=0.10,<1.0"]
+# docling 体积大、依赖重（模型文件 + 系统库），默认不安装；且要求 Python 3.10+。
+docling = ["docling>=2.0.0; python_version >= '3.10'"]
+dev = ["ruff>=0.5,<1.0"]
+
+[project.scripts]
+ai-knowledge-parser = "app.main:run"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+# UP045 建议的 PEP 604 写法在 Python 3.9 运行时会被 Pydantic 求值并报错，故关闭。
+ignore = ["B008", "UP045"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
