@@ -12,6 +12,11 @@ from app.schemas.models import Block, ParseResult, TableData
 
 logger = logging.getLogger(__name__)
 
+# 与 CSV 解析保持一致的行列上限：超大导出文件只取前一部分并写入 warning，
+# 避免解析与向量化被无关明细淹没。
+MAX_ROWS = 2000
+MAX_COLUMNS = 60
+
 
 class XlsxParser(BaseParser):
     """基于 openpyxl 的 Excel 解析器：每个工作表输出 heading + table。"""
@@ -45,15 +50,27 @@ class XlsxParser(BaseParser):
                 )
 
                 rows: list[list[str]] = []
+                truncated = False
                 for row in worksheet.iter_rows(values_only=True):
                     cells = [stringify_cell(value) for value in row]
-                    if any(cells):
-                        rows.append(cells)
+                    if len(cells) > MAX_COLUMNS:
+                        cells = cells[:MAX_COLUMNS]
+                        truncated = True
+                    if not any(cells):
+                        continue
+                    rows.append(cells)
+                    if len(rows) >= MAX_ROWS:
+                        truncated = True
+                        break
 
                 if not rows:
                     warnings.append(f"工作表「{sheet_name}」为空，已跳过表格内容")
                     continue
 
+                if truncated:
+                    warnings.append(
+                        f"工作表「{sheet_name}」超过 {MAX_ROWS} 行或 {MAX_COLUMNS} 列，已截断"
+                    )
                 width = max(len(row) for row in rows)
                 rows = [row + [""] * (width - len(row)) for row in rows]
                 blocks.append(

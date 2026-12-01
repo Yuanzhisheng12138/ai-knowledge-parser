@@ -77,7 +77,7 @@ file=<二进制文件>
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `filename` | string | 是 | 调用方提供的文件名（仅保留 basename） |
-| `file_type` | string | 是 | 小写扩展名，如 `pdf`、`docx`、`xlsx`、`md`、`txt` |
+| `file_type` | string | 是 | 小写扩展名，如 `pdf`、`docx`、`xlsx`、`csv`、`tsv`、`md`、`txt` |
 | `page_count` | integer \| null | 是 | 页数；格式无页码信息时为 `null` |
 | `size_bytes` | integer | 是 | 上传内容字节数 |
 | `parser` | string | 是 | 实际使用的解析器：`pypdf` / `python-docx` / `openpyxl` / `markdown-it` / `text` / `docling` |

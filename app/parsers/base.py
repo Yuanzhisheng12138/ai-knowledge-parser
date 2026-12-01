@@ -80,13 +80,22 @@ class ParserRegistry:
     def build_default(self) -> ParserRegistry:
         """在当前注册表上挂载内置解析器并返回自身。"""
 
+        from app.parsers.csv import CsvParser
         from app.parsers.docx import DocxParser
         from app.parsers.markdown import MarkdownParser
         from app.parsers.pdf import PdfParser
         from app.parsers.text import TextParser
         from app.parsers.xlsx import XlsxParser
 
-        for parser in (PdfParser(), DocxParser(), XlsxParser(), MarkdownParser(), TextParser()):
+        parsers = (
+            PdfParser(),
+            DocxParser(),
+            XlsxParser(),
+            CsvParser(),
+            MarkdownParser(),
+            TextParser(),
+        )
+        for parser in parsers:
             self.register(parser)
         return self
 
