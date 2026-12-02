@@ -52,16 +52,24 @@ def test_csv_decodes_gbk(client: TestClient) -> None:
     assert rows[1] == ["储能柜", "在线"]
 
 
-def test_csv_truncates_large_files(client: TestClient) -> None:
-    lines = ["col1,col2"] + [f"{i},{i * 2}" for i in range(2500)]
+def test_csv_preserves_large_files(client: TestClient) -> None:
+    lines = ["col1,col2"] + [f"{i},{i * 2}" for i in range(11000)]
     body = _parse(client, "big.csv", "\n".join(lines).encode()).json()
 
     rows = next(b for b in body["blocks"] if b["type"] == "table")["table"]["rows"]
-    assert len(rows) == 2000
-    assert any("截断" in warning for warning in body["document"]["warnings"])
+    assert len(rows) == 11001
+    assert rows[-1] == ["10999", "21998"]
+    assert not any("截断" in warning for warning in body["document"]["warnings"])
 
 
 def test_csv_empty_body_rejected(client: TestClient) -> None:
     response = _parse(client, "empty.csv", b"")
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_file"
+
+
+def test_csv_rejects_limits_instead_of_partial_success(client, monkeypatch):
+    import app.parsers.csv as csv_parser
+    monkeypatch.setattr(csv_parser, "MAX_ROWS", 2)
+    response = _parse(client, "big.csv", b"a,b\n1,2\n3,4\n")
+    assert response.status_code != 200

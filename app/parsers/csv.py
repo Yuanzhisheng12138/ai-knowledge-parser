@@ -12,15 +12,15 @@ from app.schemas.models import Block, ParseResult, TableData
 
 logger = logging.getLogger(__name__)
 
-# 表格类数据不做无限展开：超出部分截断并写入 warnings，
+# 表格类数据不做无限展开：超过资源上限时明确报错，
 # 避免超大导出文件把解析与向量化拖垮。
-MAX_ROWS = 2000
-MAX_COLUMNS = 60
+MAX_ROWS = 100_000
+MAX_COLUMNS = 256
 SNIFF_BYTES = 8192
 
 
 class CsvParser(BaseParser):
-    """基于标准库 csv 的解析器：整个文件输出 heading + 单个 table。"""
+    """基于标准库 csv 的解析器：完整读取文件，输出 heading + 带列名的 table。"""
 
     name = "csv"
     extensions = ("csv", "tsv")
@@ -60,7 +60,8 @@ class CsvParser(BaseParser):
                         meta={
                             "sheet": title,
                             "delimiter": delimiter,
-                            "truncated": len(rows) >= MAX_ROWS or width >= MAX_COLUMNS,
+                            "truncated": False,
+                            "header_row": True,
                             **page_meta(None),
                         },
                     )
@@ -91,25 +92,17 @@ class CsvParser(BaseParser):
     def _read_rows(self, text: str, delimiter: str, warnings: list[str]) -> list[list[str]]:
         reader = csv.reader(StringIO(text), delimiter=delimiter)
         rows: list[list[str]] = []
-        truncated_rows = False
-        truncated_columns = False
 
         try:
             for row in reader:
                 if not any(cell.strip() for cell in row):
                     continue
                 if len(row) > MAX_COLUMNS:
-                    row = row[:MAX_COLUMNS]
-                    truncated_columns = True
+                    raise ParseError(f"CSV columns exceed {MAX_COLUMNS}; split the file")
                 rows.append([cell.strip() for cell in row])
-                if len(rows) >= MAX_ROWS:
-                    truncated_rows = True
-                    break
+                if len(rows) > MAX_ROWS:
+                    raise ParseError(f"CSV rows exceed {MAX_ROWS}; split the file")
         except csv.Error as exc:
             raise ParseError(f"CSV 解析失败：{exc}") from exc
 
-        if truncated_rows:
-            warnings.append(f"行数超过 {MAX_ROWS} 行，已截断，仅解析前 {MAX_ROWS} 行")
-        if truncated_columns:
-            warnings.append(f"列数超过 {MAX_COLUMNS} 列，已截断，仅解析前 {MAX_COLUMNS} 列")
         return rows
