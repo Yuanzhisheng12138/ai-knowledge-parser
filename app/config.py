@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = Field(default=8090, ge=1, le=65535)
     max_file_size_mb: int = Field(default=50, ge=1, le=2048)
-    allowed_extensions: str = "pdf,docx,xlsx,xlsm,md,markdown,txt"
+    allowed_extensions: str = "pdf,docx,xlsx,xlsm,csv,tsv,md,markdown,txt"
     enable_docling: bool = False
     temp_dir: Optional[str] = None
     parse_timeout_seconds: float = Field(default=120.0, gt=0)

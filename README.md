@@ -1,6 +1,6 @@
 # ai-knowledge-parser
 
-独立的文档解析服务：接收上传的 PDF、Word、Excel、Markdown、纯文本（以及可选的扫描件 OCR / 版面理解），
+独立的文档解析服务：接收上传的 PDF、Word、Excel、CSV/TSV、Markdown、纯文本（以及可选的扫描件 OCR / 版面理解），
 把内容转换为**统一的结构化 JSON**，供上层知识库 / 后端服务消费。
 
 服务只负责“文档 → 结构化内容块”这一步：
@@ -30,6 +30,7 @@ app/
     pdf.py              pypdf（可选 pdfplumber 表格）
     docx.py             python-docx
     xlsx.py             openpyxl
+    csv.py              标准库 csv（自动识别分隔符与编码）
     markdown.py         markdown-it-py
     text.py             纯文本
     docling_adapter.py  docling 可选适配与回退
@@ -108,7 +109,7 @@ docker run --rm -p 8090:8090 ai-knowledge-parser
 | `PARSER_HOST` | `0.0.0.0` | 监听地址（控制台入口 / uvicorn 直接启动时） |
 | `PARSER_PORT` | `8090` | 服务端口 |
 | `PARSER_MAX_FILE_SIZE_MB` | `50` | 单文件大小上限（MB） |
-| `PARSER_ALLOWED_EXTENSIONS` | `pdf,docx,xlsx,xlsm,md,markdown,txt` | 允许的扩展名，逗号分隔 |
+| `PARSER_ALLOWED_EXTENSIONS` | `pdf,docx,xlsx,xlsm,csv,tsv,md,markdown,txt` | 允许的扩展名，逗号分隔 |
 | `PARSER_ENABLE_DOCLING` | `false` | 是否优先使用 docling 解析 |
 | `PARSER_TEMP_DIR` | 系统临时目录 | docling / 临时文件目录，留空使用系统默认 |
 | `PARSER_PARSE_TIMEOUT_SECONDS` | `120` | 单次解析超时，超时返回 504 |
